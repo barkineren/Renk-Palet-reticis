@@ -1,0 +1,966 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Palet — Renk Paleti Üretici</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #191a17;
+    --bg-raised: #212220;
+    --paper: #f1ede1;
+    --paper-dim: #c9c4b4;
+    --line: #3a3b36;
+    --accent: #e8542e;
+    --ok: #7a9b6e;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html,body{height:100%;}
+  body{
+    background:var(--bg);
+    color:var(--paper);
+    font-family:'Fraunces', serif;
+    display:flex;
+    flex-direction:column;
+    overflow:hidden;
+  }
+
+  /* HEADER */
+  header{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:18px 28px;
+    border-bottom:1px solid var(--line);
+    flex-shrink:0;
+  }
+  .brand{
+    display:flex;
+    align-items:baseline;
+    gap:10px;
+  }
+  .brand .mark{
+    width:14px; height:14px;
+    background:var(--accent);
+    border-radius:2px;
+    display:inline-block;
+    transform:translateY(1px);
+  }
+  .brand h1{
+    font-size:20px;
+    font-weight:600;
+    font-style:italic;
+    letter-spacing:0.01em;
+  }
+  .brand .sub{
+    font-family:'JetBrains Mono', monospace;
+    font-size:11px;
+    color:var(--paper-dim);
+    text-transform:uppercase;
+    letter-spacing:0.12em;
+  }
+  .actions{
+    display:flex;
+    gap:10px;
+    align-items:center;
+  }
+  button{
+    font-family:'JetBrains Mono', monospace;
+    cursor:pointer;
+    border:1px solid var(--line);
+    background:var(--bg-raised);
+    color:var(--paper);
+    padding:9px 16px;
+    border-radius:6px;
+    font-size:13px;
+    font-weight:500;
+    transition:all .15s ease;
+  }
+  button:hover{ border-color:var(--paper-dim); }
+  button:active{ transform:scale(0.97); }
+  #generateBtn{
+    background:var(--accent);
+    border-color:var(--accent);
+    color:#191a17;
+    font-weight:700;
+    padding:9px 20px;
+  }
+  #generateBtn:hover{ filter:brightness(1.08); }
+
+  select#schemeSelect{
+    font-family:'JetBrains Mono', monospace;
+    cursor:pointer;
+    border:1px solid var(--line);
+    background:var(--bg-raised);
+    color:var(--paper);
+    padding:9px 12px;
+    border-radius:6px;
+    font-size:12px;
+    font-weight:500;
+    appearance:none;
+    -webkit-appearance:none;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23c9c4b4' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat:no-repeat;
+    background-position:right 8px center;
+    background-size:14px;
+    padding-right:30px;
+  }
+  select#schemeSelect:hover{ border-color:var(--paper-dim); }
+
+  .hint{
+    font-family:'JetBrains Mono', monospace;
+    font-size:11px;
+    color:var(--paper-dim);
+    display:none;
+  }
+  @media (min-width: 780px){ .hint{ display:inline; } }
+
+  /* SWATCH ROW */
+  .rack{
+    flex:1;
+    display:flex;
+    min-height:0;
+  }
+  .swatch{
+    position:relative;
+    flex:1;
+    display:flex;
+    flex-direction:column;
+    justify-content:flex-end;
+    align-items:center;
+    cursor:pointer;
+    border-right:1px solid rgba(0,0,0,0.15);
+    transition:flex-grow .25s ease;
+  }
+  .swatch:last-child{ border-right:none; }
+  .swatch:hover .copyHint{ opacity:1; transform:translateY(0); }
+
+  .lockBtn{
+    position:absolute;
+    top:18px;
+    left:50%;
+    transform:translateX(-50%);
+    width:34px; height:34px;
+    border-radius:50%;
+    border:1px solid rgba(255,255,255,0.25);
+    background:rgba(0,0,0,0.15);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    color:inherit;
+    padding:0;
+    backdrop-filter: blur(2px);
+  }
+  .lockBtn.locked{
+    background:rgba(0,0,0,0.35);
+    border-color:rgba(255,255,255,0.5);
+  }
+  .lockBtn svg{ width:15px; height:15px; }
+
+  .copyHint{
+    font-family:'JetBrains Mono', monospace;
+    font-size:10px;
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+    opacity:0;
+    transform:translateY(4px);
+    transition:all .18s ease;
+    margin-bottom:6px;
+  }
+
+  .tag{
+    width:100%;
+    padding:16px 14px 20px;
+    background:rgba(0,0,0,0.12);
+    border-top:1px dashed rgba(255,255,255,0.2);
+    text-align:center;
+  }
+  .tag .name{
+    font-size:16px;
+    font-weight:600;
+    text-transform:capitalize;
+    margin-bottom:4px;
+  }
+  .tag .hex{
+    font-family:'JetBrains Mono', monospace;
+    font-size:12px;
+    letter-spacing:0.03em;
+    opacity:0.85;
+  }
+  .contrastBadge{
+    display:inline-flex;
+    align-items:center;
+    gap:5px;
+    margin-top:8px;
+    padding:3px 9px;
+    border-radius:20px;
+    font-family:'JetBrains Mono', monospace;
+    font-size:10px;
+    font-weight:600;
+    letter-spacing:0.04em;
+    border:1px solid currentColor;
+    opacity:0.9;
+  }
+  .contrastBadge .dot{
+    width:6px; height:6px;
+    border-radius:50%;
+    background:currentColor;
+    flex-shrink:0;
+  }
+
+  .toast{
+    position:fixed;
+    bottom:24px;
+    left:50%;
+    transform:translateX(-50%) translateY(20px);
+    background:var(--paper);
+    color:var(--bg);
+    font-family:'JetBrains Mono', monospace;
+    font-size:12px;
+    font-weight:600;
+    padding:10px 18px;
+    border-radius:6px;
+    opacity:0;
+    pointer-events:none;
+    transition:all .25s ease;
+    z-index:50;
+  }
+  .toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+
+  /* SAVED STRIP */
+  .savedStrip{
+    flex-shrink:0;
+    border-top:1px solid var(--line);
+    background:var(--bg-raised);
+    padding:12px 28px;
+    display:flex;
+    gap:10px;
+    align-items:center;
+    overflow-x:auto;
+    max-height:64px;
+  }
+  .savedStrip .label{
+    font-family:'JetBrains Mono', monospace;
+    font-size:10px;
+    text-transform:uppercase;
+    letter-spacing:0.1em;
+    color:var(--paper-dim);
+    flex-shrink:0;
+  }
+  .savedPalette{
+    position:relative;
+    display:flex;
+    height:32px;
+    border-radius:5px;
+    overflow:hidden;
+    flex-shrink:0;
+    cursor:pointer;
+    border:1px solid var(--line);
+    transition:transform .15s ease;
+  }
+  .savedPalette:hover{ transform:scale(1.03); }
+  .savedPalette div{ width:22px; height:100%; }
+  .savedPalette .delBtn{
+    position:absolute;
+    top:-6px;
+    right:-6px;
+    width:18px;
+    height:18px;
+    border-radius:50%;
+    background:var(--bg);
+    border:1px solid var(--line);
+    color:var(--paper-dim);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-family:'JetBrains Mono', monospace;
+    font-size:11px;
+    line-height:1;
+    padding:0;
+    opacity:0;
+    transition:opacity .15s ease;
+  }
+  .savedPalette:hover .delBtn{ opacity:1; }
+  .savedPalette .delBtn:hover{ color:var(--accent); border-color:var(--accent); }
+  .empty-note{
+    font-family:'JetBrains Mono', monospace;
+    font-size:11px;
+    color:var(--paper-dim);
+  }
+
+  /* IMAGE EXTRACTION */
+  .dropOverlay{
+    position:fixed;
+    inset:0;
+    background:rgba(25,26,23,0.88);
+    z-index:80;
+    display:none;
+    align-items:center;
+    justify-content:center;
+  }
+  .dropOverlay.show{ display:flex; }
+  .dropCard{
+    border:2px dashed var(--accent);
+    border-radius:12px;
+    padding:60px 80px;
+    font-family:'JetBrains Mono', monospace;
+    font-size:14px;
+    letter-spacing:0.04em;
+    color:var(--paper);
+    text-transform:uppercase;
+  }
+  .srcThumb{
+    position:fixed;
+    bottom:24px;
+    right:24px;
+    width:64px;
+    height:64px;
+    border-radius:8px;
+    border:2px solid var(--line);
+    object-fit:cover;
+    z-index:40;
+    display:none;
+    box-shadow:0 6px 18px rgba(0,0,0,0.4);
+  }
+  .srcThumb.show{ display:block; }
+
+  /* MINI UI ÖNİZLEME */
+  .previewOverlay{
+    position:fixed;
+    inset:0;
+    background:rgba(25,26,23,0.82);
+    z-index:90;
+    display:none;
+    align-items:center;
+    justify-content:center;
+    padding:24px;
+  }
+  .previewOverlay.show{ display:flex; }
+  .previewShell{
+    position:relative;
+    width:100%;
+    max-width:420px;
+  }
+  .previewClose{
+    position:absolute;
+    top:-42px;
+    right:0;
+    background:transparent;
+    border:none;
+    color:var(--paper-dim);
+    font-family:'JetBrains Mono', monospace;
+    font-size:12px;
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+    padding:6px 0;
+  }
+  .previewClose:hover{ color:var(--paper); }
+  .previewCard{
+    border-radius:16px;
+    padding:32px 28px;
+    box-shadow:0 24px 60px rgba(0,0,0,0.45);
+    transition:background .2s ease;
+  }
+  .previewNav{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    margin-bottom:28px;
+    opacity:0.75;
+  }
+  .previewDot{
+    width:10px; height:10px;
+    border-radius:50%;
+    background:currentColor;
+  }
+  .previewNavLabel{
+    font-family:'JetBrains Mono', monospace;
+    font-size:11px;
+    text-transform:uppercase;
+    letter-spacing:0.12em;
+  }
+  .previewHeading{
+    font-family:'Fraunces', serif;
+    font-size:26px;
+    font-weight:600;
+    line-height:1.25;
+    margin-bottom:12px;
+  }
+  .previewEyebrow{
+    display:inline-block;
+    font-family:'JetBrains Mono', monospace;
+    font-size:10px;
+    font-weight:600;
+    letter-spacing:0.1em;
+    text-transform:uppercase;
+    padding:5px 11px;
+    border-radius:5px;
+    margin-bottom:14px;
+  }
+  .previewBody{
+    font-family:'Fraunces', serif;
+    font-size:14px;
+    line-height:1.6;
+    opacity:0.85;
+    margin-bottom:24px;
+    max-width:34ch;
+  }
+  .previewRow{
+    display:flex;
+    align-items:center;
+    gap:12px;
+  }
+  .previewBtnPrimary{
+    font-family:'JetBrains Mono', monospace;
+    font-size:12px;
+    font-weight:600;
+    padding:11px 20px;
+    border-radius:7px;
+    border:none;
+    cursor:default;
+  }
+  .previewTag{
+    font-family:'JetBrains Mono', monospace;
+    font-size:11px;
+    font-weight:600;
+    padding:6px 12px;
+    border-radius:20px;
+  }
+  .previewNote{
+    margin-top:16px;
+    font-family:'JetBrains Mono', monospace;
+    font-size:10px;
+    text-transform:uppercase;
+    letter-spacing:0.1em;
+    color:var(--paper-dim);
+    text-align:center;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <span class="mark"></span>
+    <h1>Palet</h1>
+    <span class="sub">Renk Paleti Üretici</span>
+  </div>
+  <div class="actions">
+    <span class="hint">boşluk tuşu = üret</span>
+    <select id="schemeSelect" title="Renk şeması">
+      <option value="random">Rastgele</option>
+      <option value="complementary">Tamamlayıcı</option>
+      <option value="analogous">Analog</option>
+      <option value="monochromatic">Monokrom</option>
+      <option value="triadic">Üçlü</option>
+    </select>
+    <input type="file" id="imgInput" accept="image/*" style="display:none">
+    <button id="imgBtn">Fotoğraftan Çıkar</button>
+    <button id="previewBtn">Önizleme</button>
+    <button id="shareBtn">Paylaş</button>
+    <button id="saveBtn">Kaydet</button>
+    <button id="generateBtn">Üret →</button>
+  </div>
+</header>
+
+<div class="rack" id="rack"></div>
+<div class="dropOverlay" id="dropOverlay">
+  <div class="dropCard">
+    <span>Bırak ve renklerini çıkar</span>
+  </div>
+</div>
+
+<div class="savedStrip" id="savedStrip">
+  <span class="label">Kayıtlı</span>
+  <span class="empty-note" id="emptyNote">henüz palet kaydetmedin</span>
+</div>
+
+<div class="toast" id="toast">Kopyalandı</div>
+<img class="srcThumb" id="srcThumb" title="Kaynak fotoğraf — kaldırmak için tıkla">
+<canvas id="workCanvas" style="display:none"></canvas>
+
+<div class="previewOverlay" id="previewOverlay">
+  <div class="previewShell">
+    <button class="previewClose" id="previewClose">Kapat ×</button>
+    <div class="previewCard" id="previewCard">
+      <div class="previewNav" id="previewNav">
+        <span class="previewDot"></span>
+        <span class="previewNavLabel">Ürün</span>
+      </div>
+      <span class="previewEyebrow" id="previewEyebrow">Kategori</span>
+      <h2 class="previewHeading" id="previewHeading">Başlık burada böyle durur</h2>
+      <p class="previewBody" id="previewBody">Bu, paletin gerçek bir arayüzde nasıl okunduğunu gösteren örnek bir paragraf metnidir.</p>
+      <div class="previewRow">
+        <button class="previewBtnPrimary" id="previewBtnPrimary">Devam Et</button>
+        <span class="previewTag" id="previewTagEl">Yeni</span>
+      </div>
+    </div>
+    <div class="previewNote">canlı önizleme — palet değiştikçe güncellenir</div>
+  </div>
+</div>
+
+<script>
+  const ADJ = ["Sisli","Toz","Kül","Isırgan","Bal","Gece","Şafak","Tuz","Reçine","Kurşun","Yosun","Kızıl","Solgun","Derin","Kadife","Çakıl","Ilık","Serin","Kavrulmuş","Sönük","Islak","Kuru","Antik","Taze"];
+  const NOUN = ["Toprak","Duman","Mercan","Çam","Deniz","Kil","Elma","Tarçın","Zeytin","Gül","Safir","Kehribar","Nane","Ceviz","Bakır","Gece Mavisi","Şeftali","Erik","Kum","İnci","Yosun","Ayva","Vişne","Turba"];
+
+  const rack = document.getElementById('rack');
+  const toast = document.getElementById('toast');
+  const savedStrip = document.getElementById('savedStrip');
+  const emptyNote = document.getElementById('emptyNote');
+
+  let palette = []; // {hex, locked, name}
+
+  function randHex(){
+    const h = Math.floor(Math.random()*360);
+    const s = 55 + Math.random()*35;
+    const l = 40 + Math.random()*35;
+    return hslToHex(h,s,l);
+  }
+
+  function hslToHex(h,s,l){
+    s/=100; l/=100;
+    const k = n => (n + h/30) % 12;
+    const a = s * Math.min(l, 1-l);
+    const f = n => l - a*Math.max(-1, Math.min(k(n)-3, Math.min(9-k(n),1)));
+    const toHex = x => Math.round(255*x).toString(16).padStart(2,'0');
+    return `#${toHex(f(0))}${toHex(f(8))}${toHex(f(4))}`;
+  }
+
+  function nameFor(hex){
+    let hash = 0;
+    for(let i=0;i<hex.length;i++){ hash = hex.charCodeAt(i) + ((hash<<5)-hash); }
+    const a = ADJ[Math.abs(hash) % ADJ.length];
+    const n = NOUN[Math.abs(hash>>3) % NOUN.length];
+    return `${a} ${n}`;
+  }
+
+  function contrastColor(hex){
+    const r = parseInt(hex.slice(1,3),16), g = parseInt(hex.slice(3,5),16), b = parseInt(hex.slice(5,7),16);
+    const yiq = (r*299 + g*587 + b*114)/1000;
+    return yiq >= 150 ? '#191a17' : '#f1ede1';
+  }
+
+  function relLuminance(hex){
+    const chans = [0,2,4].map(i => parseInt(hex.slice(1+i,3+i),16)/255);
+    const lin = chans.map(v => v <= 0.03928 ? v/12.92 : Math.pow((v+0.055)/1.055, 2.4));
+    return 0.2126*lin[0] + 0.7152*lin[1] + 0.0722*lin[2];
+  }
+
+  function contrastRatio(hexA, hexB){
+    const lA = relLuminance(hexA), lB = relLuminance(hexB);
+    const lighter = Math.max(lA, lB), darker = Math.min(lA, lB);
+    return (lighter + 0.05) / (darker + 0.05);
+  }
+
+  function contrastBadge(hex){
+    const white = contrastRatio(hex, '#ffffff');
+    const black = contrastRatio(hex, '#000000');
+    const useWhite = white >= black;
+    const ratio = useWhite ? white : black;
+    const label = useWhite ? 'Beyaz metin' : 'Siyah metin';
+    let level;
+    if(ratio >= 7) level = 'AAA';
+    else if(ratio >= 4.5) level = 'AA';
+    else if(ratio >= 3) level = 'AA Büyük';
+    else level = 'Yetersiz';
+    return { level, label, ratio: ratio.toFixed(1) };
+  }
+
+  function lockIcon(locked){
+    return locked
+      ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="11" width="16" height="9" rx="1.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>`
+      : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="11" width="16" height="9" rx="1.5"/><path d="M8 11V7a4 4 0 0 1 7.6-1.5"/></svg>`;
+  }
+
+  function hexToHsl(hex){
+    const r = parseInt(hex.slice(1,3),16)/255, g = parseInt(hex.slice(3,5),16)/255, b = parseInt(hex.slice(5,7),16)/255;
+    const max = Math.max(r,g,b), min = Math.min(r,g,b);
+    let h, s, l = (max+min)/2;
+    if(max === min){ h = 0; s = 0; }
+    else{
+      const d = max - min;
+      s = l > 0.5 ? d/(2-max-min) : d/(max+min);
+      switch(max){
+        case r: h = (g-b)/d + (g<b?6:0); break;
+        case g: h = (b-r)/d + 2; break;
+        default: h = (r-g)/d + 4;
+      }
+      h /= 6;
+    }
+    return { h: h*360, s: s*100, l: l*100 };
+  }
+
+  function schemeHues(baseHue, scheme, count){
+    switch(scheme){
+      case 'complementary':
+        return Array.from({length:count}, (_,i) => i % 2 === 0 ? baseHue : (baseHue+180)%360);
+      case 'analogous':
+        return Array.from({length:count}, (_,i) => (baseHue + (i - (count-1)/2) * 22 + 360) % 360);
+      case 'monochromatic':
+        return Array.from({length:count}, () => baseHue);
+      case 'triadic': {
+        const triad = [baseHue, (baseHue+120)%360, (baseHue+240)%360];
+        return Array.from({length:count}, (_,i) => triad[i % 3]);
+      }
+      default:
+        return null;
+    }
+  }
+
+  function generate(){
+    const scheme = document.getElementById('schemeSelect').value;
+    palette = palette.map(c => c.locked ? c : null);
+    if(palette.length === 0){ palette = [null,null,null,null,null]; }
+
+    let hues = null;
+    if(scheme !== 'random'){
+      const lockedC = palette.find(c => c);
+      const baseHue = lockedC ? hexToHsl(lockedC.hex).h : Math.random()*360;
+      hues = schemeHues(baseHue, scheme, palette.length);
+    }
+
+    palette = palette.map((c, i) => {
+      if(c) return c;
+      let hex;
+      if(hues){
+        const s = scheme === 'monochromatic' ? 45 + Math.random()*40 : 55 + Math.random()*30;
+        const l = scheme === 'monochromatic' ? 20 + (i * (60/palette.length)) + Math.random()*8 : 38 + Math.random()*35;
+        hex = hslToHex(hues[i], s, Math.min(85, Math.max(15,l)));
+      } else {
+        hex = randHex();
+      }
+      return { hex, locked:false, name:nameFor(hex) };
+    });
+    render();
+    updateURL();
+  }
+
+  function render(){
+    rack.innerHTML = '';
+    palette.forEach((c, i) => {
+      const fg = contrastColor(c.hex);
+      const badge = contrastBadge(c.hex);
+      const el = document.createElement('div');
+      el.className = 'swatch';
+      el.style.background = c.hex;
+      el.style.color = fg;
+      el.innerHTML = `
+        <button class="lockBtn ${c.locked?'locked':''}" data-i="${i}" style="color:${fg}">${lockIcon(c.locked)}</button>
+        <span class="copyHint">Tıkla, kopyala</span>
+        <div class="tag">
+          <div class="name">${c.name}</div>
+          <div class="hex">${c.hex.toUpperCase()}</div>
+          <div class="contrastBadge">
+            <span class="dot"></span>
+            <span>${badge.level} · ${badge.ratio}:1 · ${badge.label}</span>
+          </div>
+        </div>
+      `;
+      el.addEventListener('click', (e) => {
+        if(e.target.closest('.lockBtn')) return;
+        navigator.clipboard.writeText(c.hex.toUpperCase());
+        showToast(`${c.hex.toUpperCase()} kopyalandı`);
+      });
+      rack.appendChild(el);
+    });
+    rack.querySelectorAll('.lockBtn').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const i = +btn.dataset.i;
+        palette[i].locked = !palette[i].locked;
+        render();
+        updateURL();
+      });
+    });
+    if(document.getElementById('previewOverlay').classList.contains('show')){
+      updatePreview();
+    }
+  }
+
+  let toastTimer;
+  function showToast(msg){
+    toast.textContent = msg;
+    toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(()=> toast.classList.remove('show'), 1400);
+  }
+
+  // Saved palettes (localStorage)
+  const STORAGE_KEY = 'palet_saved_palettes';
+  function loadSaved(){
+    try{ return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; }
+    catch{ return []; }
+  }
+  function persistSaved(list){
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+  }
+  function renderSaved(){
+    const list = loadSaved();
+    savedStrip.querySelectorAll('.savedPalette').forEach(n => n.remove());
+    emptyNote.style.display = list.length ? 'none' : 'inline';
+    list.forEach((hexes, idx) => {
+      const wrap = document.createElement('div');
+      wrap.className = 'savedPalette';
+      hexes.forEach(h => {
+        const sw = document.createElement('div');
+        sw.style.background = h;
+        wrap.appendChild(sw);
+      });
+      wrap.title = 'Bu paleti yükle';
+      wrap.addEventListener('click', () => {
+        palette = hexes.map(hex => ({ hex, locked:false, name:nameFor(hex) }));
+        render();
+        updateURL();
+        showToast('Palet yüklendi');
+      });
+      const delBtn = document.createElement('button');
+      delBtn.className = 'delBtn';
+      delBtn.textContent = '×';
+      delBtn.title = 'Bu paleti sil';
+      delBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const current = loadSaved();
+        current.splice(idx, 1);
+        persistSaved(current);
+        renderSaved();
+        showToast('Palet silindi');
+      });
+      wrap.appendChild(delBtn);
+      savedStrip.appendChild(wrap);
+    });
+  }
+  document.getElementById('saveBtn').addEventListener('click', () => {
+    const list = loadSaved();
+    list.unshift(palette.map(c => c.hex));
+    persistSaved(list.slice(0,12));
+    renderSaved();
+    showToast('Palet kaydedildi');
+  });
+
+  document.getElementById('generateBtn').addEventListener('click', generate);
+  document.getElementById('schemeSelect').addEventListener('change', generate);
+  document.addEventListener('keydown', (e) => {
+    if(e.code === 'Space' && !e.target.closest('button') && !e.target.closest('select')){
+      e.preventDefault();
+      generate();
+    }
+  });
+
+  // ---- Mini UI önizleme ----
+  const previewOverlay = document.getElementById('previewOverlay');
+  document.getElementById('previewBtn').addEventListener('click', () => {
+    updatePreview();
+    previewOverlay.classList.add('show');
+  });
+  document.getElementById('previewClose').addEventListener('click', () => {
+    previewOverlay.classList.remove('show');
+  });
+  previewOverlay.addEventListener('click', (e) => {
+    if(e.target === previewOverlay) previewOverlay.classList.remove('show');
+  });
+
+  function updatePreview(){
+    if(palette.length < 5) return;
+    const bg = palette[0].hex;
+    const headingC = palette[1].hex;
+    const eyebrowBg = palette[2].hex;
+    const btnBg = palette[3].hex;
+    const tagBg = palette[4].hex;
+    const bodyFg = contrastColor(bg);
+
+    const card = document.getElementById('previewCard');
+    card.style.background = bg;
+    card.style.color = bodyFg;
+    document.getElementById('previewNav').style.color = bodyFg;
+
+    const eyebrow = document.getElementById('previewEyebrow');
+    eyebrow.style.background = eyebrowBg;
+    eyebrow.style.color = contrastColor(eyebrowBg);
+    eyebrow.textContent = palette[2].name;
+
+    document.getElementById('previewHeading').style.color = headingC;
+    document.getElementById('previewBody').style.color = bodyFg;
+
+    const btn = document.getElementById('previewBtnPrimary');
+    btn.style.background = btnBg;
+    btn.style.color = contrastColor(btnBg);
+
+    const tag = document.getElementById('previewTagEl');
+    tag.style.background = tagBg;
+    tag.style.color = contrastColor(tagBg);
+  }
+
+  // ---- URL ile paylaşım ----
+  function updateURL(){
+    const parts = palette.map(c => c.hex.replace('#','') + (c.locked ? 'k' : ''));
+    const url = new URL(window.location.href);
+    url.searchParams.set('renkler', parts.join('-'));
+    window.history.replaceState({}, '', url);
+  }
+
+  function loadFromURL(){
+    const params = new URLSearchParams(window.location.search);
+    const raw = params.get('renkler');
+    if(!raw) return false;
+    const entries = raw.split('-')
+      .map(part => {
+        const locked = part.endsWith('k');
+        const hex = locked ? part.slice(0, -1) : part;
+        return { hex, locked };
+      })
+      .filter(e => /^[0-9a-fA-F]{6}$/.test(e.hex));
+    if(entries.length === 0) return false;
+    palette = entries.map(e => ({ hex: '#'+e.hex, locked: e.locked, name: nameFor('#'+e.hex) }));
+    render();
+    return true;
+  }
+
+  document.getElementById('shareBtn').addEventListener('click', () => {
+    updateURL();
+    navigator.clipboard.writeText(window.location.href);
+    showToast('Link panoya kopyalandı');
+  });
+
+  // ---- Fotoğraftan palet çıkarma ----
+  const imgInput = document.getElementById('imgInput');
+  const imgBtn = document.getElementById('imgBtn');
+  const dropOverlay = document.getElementById('dropOverlay');
+  const srcThumb = document.getElementById('srcThumb');
+  const workCanvas = document.getElementById('workCanvas');
+
+  imgBtn.addEventListener('click', () => imgInput.click());
+  imgInput.addEventListener('change', (e) => {
+    if(e.target.files[0]) handleImageFile(e.target.files[0]);
+  });
+
+  ['dragenter','dragover'].forEach(evt => {
+    document.addEventListener(evt, (e) => {
+      if(e.dataTransfer && [...e.dataTransfer.items].some(it => it.kind === 'file')){
+        e.preventDefault();
+        dropOverlay.classList.add('show');
+      }
+    });
+  });
+  ['dragleave','drop'].forEach(evt => {
+    document.addEventListener(evt, (e) => {
+      if(evt === 'dragleave' && e.target !== document && e.relatedTarget) return;
+      dropOverlay.classList.remove('show');
+    });
+  });
+  document.addEventListener('drop', (e) => {
+    e.preventDefault();
+    const file = e.dataTransfer.files && e.dataTransfer.files[0];
+    if(file && file.type.startsWith('image/')) handleImageFile(file);
+  });
+
+  srcThumb.addEventListener('click', () => {
+    srcThumb.classList.remove('show');
+    srcThumb.src = '';
+  });
+
+  function handleImageFile(file){
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      srcThumb.src = e.target.result;
+      srcThumb.classList.add('show');
+      const img = new Image();
+      img.onload = () => extractColorsFromImage(img);
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function extractColorsFromImage(img){
+    const ctx = workCanvas.getContext('2d');
+    const maxDim = 160; // küçük boyuta indir, hızlı örnekleme için
+    const scale = Math.min(maxDim / img.width, maxDim / img.height, 1);
+    workCanvas.width = Math.max(1, Math.round(img.width * scale));
+    workCanvas.height = Math.max(1, Math.round(img.height * scale));
+    ctx.drawImage(img, 0, 0, workCanvas.width, workCanvas.height);
+
+    const { data } = ctx.getImageData(0, 0, workCanvas.width, workCanvas.height);
+    const pixels = [];
+    for(let i = 0; i < data.length; i += 4){
+      const a = data[i+3];
+      if(a < 200) continue; // saydam pikselleri atla
+      pixels.push([data[i], data[i+1], data[i+2]]);
+    }
+    if(pixels.length === 0) return;
+
+    const k = 5;
+    const centers = kMeans(pixels, k, 20);
+    const hexes = centers
+      .sort((a,b) => (b.r+b.g+b.b) - (a.r+a.g+a.b)) // açıktan koyuya sırala
+      .map(c => rgbToHex(c.r, c.g, c.b));
+
+    palette = hexes.map(hex => ({ hex, locked:false, name:nameFor(hex) }));
+    render();
+    updateURL();
+    showToast('Fotoğraftan palet çıkarıldı');
+  }
+
+  function rgbToHex(r,g,b){
+    const h = n => Math.round(n).toString(16).padStart(2,'0');
+    return `#${h(r)}${h(g)}${h(b)}`;
+  }
+
+  function kMeans(pixels, k, iterations){
+    // k-means++ başlatma: merkezleri birbirinden uzak seç, rastgele değil
+    let centers = [];
+    const first = pixels[Math.floor(Math.random() * pixels.length)];
+    centers.push({ r:first[0], g:first[1], b:first[2] });
+
+    while(centers.length < k){
+      let distSum = 0;
+      const dists = pixels.map(([r,g,b]) => {
+        let min = Infinity;
+        for(const c of centers){
+          const d = (r-c.r)**2 + (g-c.g)**2 + (b-c.b)**2;
+          if(d < min) min = d;
+        }
+        distSum += min;
+        return min;
+      });
+      let threshold = Math.random() * distSum;
+      let chosen = pixels[0];
+      for(let i=0;i<pixels.length;i++){
+        threshold -= dists[i];
+        if(threshold <= 0){ chosen = pixels[i]; break; }
+      }
+      centers.push({ r:chosen[0], g:chosen[1], b:chosen[2] });
+    }
+
+    for(let iter=0; iter<iterations; iter++){
+      const sums = centers.map(() => ({ r:0, g:0, b:0, n:0 }));
+      for(const [r,g,b] of pixels){
+        let best = 0, bestDist = Infinity;
+        for(let ci=0; ci<centers.length; ci++){
+          const c = centers[ci];
+          const d = (r-c.r)**2 + (g-c.g)**2 + (b-c.b)**2;
+          if(d < bestDist){ bestDist = d; best = ci; }
+        }
+        sums[best].r += r; sums[best].g += g; sums[best].b += b; sums[best].n++;
+      }
+      let moved = 0;
+      centers = centers.map((c, i) => {
+        const s = sums[i];
+        if(s.n === 0) return c;
+        const nr = s.r/s.n, ng = s.g/s.n, nb = s.b/s.n;
+        moved += Math.abs(nr-c.r) + Math.abs(ng-c.g) + Math.abs(nb-c.b);
+        return { r:nr, g:ng, b:nb };
+      });
+      if(moved < 1) break; // merkezler oturdu, erken çık
+    }
+    return centers;
+  }
+
+  // ---- Başlangıç ----
+  if(!loadFromURL()){
+    generate();
+  }
+  renderSaved();
+</script>
+</body>
+</html>
